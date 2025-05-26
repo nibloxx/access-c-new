@@ -29,6 +29,8 @@ import resourceRoutes from './routes/resource.js';
 import projectRoutes from './routes/project.js';
 import faqRoutes from './routes/faq.js';
 import dashboardRoutes from './routes/dashboard.js';
+import pdfRoutes from './routes/pdfRoutes.js';
+
 
 // ES Module dirname setup
 const __filename = fileURLToPath(import.meta.url);
@@ -63,6 +65,10 @@ app.use(session({
 app.set('view engine', 'ejs');
 app.set('views', path.join(__dirname, 'views'));
 
+
+app.use('/uploads', express.static(path.join(__dirname, 'uploads')));
+
+
 // Database connection
 mongoose.connect(process.env.MONGODB_URI || 'mongodb://localhost/dtbac', {
   useNewUrlParser: true,
@@ -80,6 +86,8 @@ app.use('/api/resources', resourceRoutes);
 app.use('/api/projects', projectRoutes);
 app.use('/api/faqs', faqRoutes);  
 app.use('/api', dashboardRoutes);
+app.use('/api/pdfs', pdfRoutes);
+
 
 // Error handling middleware
 app.use((err, req, res, next) => {

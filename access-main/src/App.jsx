@@ -1,18 +1,18 @@
 import { Navigate, Route, BrowserRouter as Router, Routes } from "react-router-dom";
 import AuthLayout from "./layouts/AuthLayout";
 import MainLayout from "./layouts/MainLayout";
+import AccessLog from "./pages/access-logs/AccessLog";
 import Login from "./pages/auth/Login";
 import Dashboard from "./pages/dashboard/Dashboard";
 import Profile from "./pages/dashboard/Profile";
-import NotFound from "./pages/NotFound";
-import User from "./pages/users/User";
-import RoleManagement from "./pages/role/RoleManagement";
-import ResourceManagement from "./pages/resource-management/ResourceManagement";
-import AccessLog from "./pages/access-logs/AccessLog";
 import FAQ from "./pages/faq/FAQ";
-import UserProfile from "./pages/user-profile/UserProfile";
+import NotFound from "./pages/NotFound";
 import ProjectManagement from "./pages/project-management/ProjectManagement";
+import ResourceManagement from "./pages/resource-management/ResourceManagement";
+import RoleManagement from "./pages/role/RoleManagement";
 import TeamManagement from "./pages/team-management/TeamManagement";
+import UserProfile from "./pages/user-profile/UserProfile";
+import User from "./pages/users/User";
 
 function App() {
   return (
@@ -38,8 +38,6 @@ function App() {
           <Route path="/FAQ" element={<FAQ />} />
           <Route path="/profile" element={<Profile />} />
           <Route path="/user-profile" element={<UserProfile />} />
-
-
         </Route>
 
         {/* 404 Page */}

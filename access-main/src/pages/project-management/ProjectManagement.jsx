@@ -7,32 +7,33 @@ import TeamManagementModal from "../../components/project-management/TeamManagem
 import Button from "../../components/ui/Button";
 import Loading from "../../components/ui/Loading";
 import { axiosInstance } from "../../utils/axios";
+import FileManager from "../../components/FileManager";
 
 // Project phases and permissions
 const PROJECT_PHASES = {
-  PLANNING: 'planning',
-  EXECUTION: 'execution',
-  REVIEW: 'review',
-  CLOSED: 'closed'
+  PLANNING: "planning",
+  EXECUTION: "execution",
+  REVIEW: "review",
+  CLOSED: "closed",
 };
 
 const PHASE_PERMISSIONS = {
   [PROJECT_PHASES.PLANNING]: {
-    canEdit: ['Admin', 'Manager'],
-    canCreate: ['Admin', 'Manager'],
-    canEditTeams: ['Admin', 'Manager']
+    canEdit: ["Admin", "Manager"],
+    canCreate: ["Admin", "Manager"],
+    canEditTeams: ["Admin", "Manager"],
   },
   [PROJECT_PHASES.EXECUTION]: {
-    canEdit: ['Admin'],
-    canManageResources: ['Admin', 'Manager']
+    canEdit: ["Admin"],
+    canManageResources: ["Admin", "Manager"],
   },
   [PROJECT_PHASES.REVIEW]: {
-    canEdit: ['Admin'],
-    requiresWarning: true
+    canEdit: ["Admin"],
+    requiresWarning: true,
   },
   [PROJECT_PHASES.CLOSED]: {
-    canView: ['Admin', 'Manager', 'Developer']
-  }
+    canView: ["Admin", "Manager", "Developer"],
+  },
 };
 
 const ProjectManagement = () => {
@@ -42,6 +43,9 @@ const ProjectManagement = () => {
   const [showWarning, setShowWarning] = useState(false);
   const [showTeamModal, setShowTeamModal] = useState(false);
   const [showResourceModal, setShowResourceModal] = useState(false);
+  const [showPDFManager, setShowPDFManager] = useState(false);
+  const [showPDFViewer, setShowPDFViewer] = useState(false);
+  const [selectedProject, setSelectedProject] = useState(null);
   const [isLoading, setIsLoading] = useState(true);
   const [editMode, setEditMode] = useState(false);
   const [error, setError] = useState(null);
@@ -49,7 +53,7 @@ const ProjectManagement = () => {
     name: "",
     description: "",
     teams: [],
-    currentPhase: PROJECT_PHASES.PLANNING
+    currentPhase: PROJECT_PHASES.PLANNING,
   });
 
   const user = useSelector((state) => state.user.user);
@@ -58,7 +62,9 @@ const ProjectManagement = () => {
   const hasPermission = (phase, permissionType) => {
     if (!phase || !user || !user.roles) return false;
     const permissions = PHASE_PERMISSIONS[phase];
-    return user.roles.some(role => permissions[permissionType]?.includes(role));
+    return user.roles.some((role) =>
+      permissions[permissionType]?.includes(role)
+    );
   };
 
   // Data fetching
@@ -69,7 +75,7 @@ const ProjectManagement = () => {
   const fetchProjects = async () => {
     try {
       setIsLoading(true);
-      const response = await axiosInstance.get('/projects');
+      const response = await axiosInstance.get("/projects");
       setProjects(response.data);
       setError(null);
     } catch (error) {
@@ -83,7 +89,7 @@ const ProjectManagement = () => {
   // Action handlers
   const handleCreateProject = async () => {
     try {
-      if (!hasPermission(PROJECT_PHASES.PLANNING, 'canEdit')) {
+      if (!hasPermission(PROJECT_PHASES.PLANNING, "canEdit")) {
         setError("You don't have permission to create projects");
         return;
       }
@@ -93,7 +99,7 @@ const ProjectManagement = () => {
         return;
       }
 
-      const response = await axiosInstance.post('/projects', formData);
+      const response = await axiosInstance.post("/projects", formData);
       if (response.data) {
         await fetchProjects();
         resetForm();
@@ -108,19 +114,22 @@ const ProjectManagement = () => {
   const handleUpdateProject = async (skipWarning = false) => {
     const phase = project.currentPhase;
     const newPhase = formData.currentPhase;
-    
+
     // Check if transitioning to closed phase
     if (newPhase === PROJECT_PHASES.CLOSED) {
       skipWarning = true;
     }
-    
+
     if (phase === PROJECT_PHASES.REVIEW && !skipWarning && !showWarning) {
       setShowWarning(true);
       return;
     }
 
     try {
-      const response = await axiosInstance.put(`/projects/${project._id}`, formData);
+      const response = await axiosInstance.put(
+        `/projects/${project._id}`,
+        formData
+      );
       if (response.data) {
         await fetchProjects();
         resetForm();
@@ -164,12 +173,13 @@ const ProjectManagement = () => {
       name: "",
       description: "",
       teams: [],
-      currentPhase: PROJECT_PHASES.PLANNING
+      currentPhase: PROJECT_PHASES.PLANNING,
     });
     setEditMode(false);
     setShowWarning(false);
     setShowTeamModal(false);
     setShowResourceModal(false);
+    setShowPDFManager(false);
     setProject(null);
     setError(null);
   };
@@ -190,7 +200,7 @@ const ProjectManagement = () => {
           <h2 className="text-xl font-semibold text-gray-800">
             Project Management
           </h2>
-          {hasPermission(PROJECT_PHASES.PLANNING, 'canEdit') && (
+          {hasPermission(PROJECT_PHASES.PLANNING, "canEdit") && (
             <Button
               onClick={() => setEditMode(true)}
               className="bg-green-600 hover:bg-green-700"
@@ -203,43 +213,71 @@ const ProjectManagement = () => {
         {/* Project List */}
         <div className="p-6 space-y-6">
           {projects.map((project) => (
-            <div key={project._id} className="border-b border-gray-200 pb-4 last:border-0">
+            <div
+              key={project._id}
+              className="border-b border-gray-200 pb-4 last:border-0"
+            >
               <div className="flex items-center justify-between mb-2">
                 <h3 className="text-lg font-medium">{project.name}</h3>
-                <span className={`px-2 py-1 rounded-full text-sm ${
-                  project.currentPhase === PROJECT_PHASES.PLANNING ? 'bg-blue-100 text-blue-800' :
-                  project.currentPhase === PROJECT_PHASES.EXECUTION ? 'bg-green-100 text-green-800' :
-                  project.currentPhase === PROJECT_PHASES.REVIEW ? 'bg-yellow-100 text-yellow-800' :
-                  'bg-gray-100 text-gray-800'
-                }`}>
+                <span
+                  className={`px-2 py-1 rounded-full text-sm ${
+                    project.currentPhase === PROJECT_PHASES.PLANNING
+                      ? "bg-blue-100 text-blue-800"
+                      : project.currentPhase === PROJECT_PHASES.EXECUTION
+                      ? "bg-green-100 text-green-800"
+                      : project.currentPhase === PROJECT_PHASES.REVIEW
+                      ? "bg-yellow-100 text-yellow-800"
+                      : "bg-gray-100 text-gray-800"
+                  }`}
+                >
                   {project.currentPhase}
                 </span>
               </div>
-              
+
               <p className="text-gray-600 mb-4">{project.description}</p>
-              
-              <div className="flex space-x-2">
-                {project.currentPhase === PROJECT_PHASES.PLANNING && 
-                 hasPermission(project.currentPhase, 'canEditTeams') && (
-                  <Button
-                    onClick={() => handleTeamManagement(project)}
-                    className="bg-blue-600 hover:bg-blue-700"
-                  >
-                    Manage Teams
-                  </Button>
-                )}
 
-                {project.currentPhase === PROJECT_PHASES.EXECUTION && 
-                 hasPermission(project.currentPhase, 'canManageResources') && (
-                  <Button
-                    onClick={() => handleResourceManagement(project)}
-                    className="bg-green-600 hover:bg-green-700"
-                  >
-                    Manage Resources
-                  </Button>
-                )}
+              <div className="flex space-x-2 mb-4">
+                {project.currentPhase === PROJECT_PHASES.PLANNING &&
+                  hasPermission(project.currentPhase, "canEditTeams") && (
+                    <Button
+                      onClick={() => handleTeamManagement(project)}
+                      className="bg-blue-600 hover:bg-blue-700"
+                    >
+                      Manage Teams
+                    </Button>
+                  )}
 
-                {hasPermission(project.currentPhase, 'canEdit') && (
+                {project.currentPhase === PROJECT_PHASES.EXECUTION &&
+                  hasPermission(project.currentPhase, "canManageResources") && (
+                    <Button
+                      onClick={() => handleResourceManagement(project)}
+                      className="bg-green-600 hover:bg-green-700"
+                    >
+                      Manage Resources
+                    </Button>
+                  )}
+
+                <Button
+                  onClick={() => {
+                    setSelectedProject(project);
+                    setShowPDFManager(true);
+                  }}
+                  className="bg-purple-600 hover:bg-purple-700"
+                >
+                  Upload PDF
+                </Button>
+
+                <Button
+                  onClick={() => {
+                    setSelectedProject(project);
+                    setShowPDFViewer(true);
+                  }}
+                  className="bg-indigo-600 hover:bg-indigo-700"
+                >
+                  View PDFs
+                </Button>
+
+                {hasPermission(project.currentPhase, "canEdit") && (
                   <>
                     <Button
                       onClick={() => {
@@ -248,19 +286,17 @@ const ProjectManagement = () => {
                         setFormData({
                           name: project.name,
                           description: project.description,
-                          teams: project.teams,
-                          currentPhase: project.currentPhase
+                          teams: project.teams || [],
+                          currentPhase: project.currentPhase,
                         });
                       }}
                       className="bg-yellow-600 hover:bg-yellow-700"
-                      disabled={project.currentPhase === PROJECT_PHASES.CLOSED}
                     >
                       Edit
                     </Button>
                     <Button
                       onClick={() => handleDeleteProject(project._id)}
                       className="bg-red-600 hover:bg-red-700"
-                      disabled={project.currentPhase === PROJECT_PHASES.CLOSED}
                     >
                       Delete
                     </Button>
@@ -272,36 +308,99 @@ const ProjectManagement = () => {
         </div>
       </div>
 
-      {/* Modals */}
-      <ProjectForm
-        isOpen={editMode}
-        onClose={resetForm}
-        formData={formData}
-        setFormData={setFormData}
-        onSubmit={project ? handleUpdateProject : handleCreateProject}
-        isEdit={!!project}
-      />
+      {/* PDF Manager Modal */}
+      {showPDFManager && selectedProject && (
+        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 z-50">
+          <div className="bg-white rounded-lg w-full max-w-4xl max-h-[90vh] overflow-y-auto">
+            <div className="p-4 border-b border-gray-200 flex justify-between items-center">
+              <h3 className="text-lg font-semibold">
+                Upload PDF - {selectedProject.name}
+              </h3>
+              <button
+                onClick={() => {
+                  setShowPDFManager(false);
+                  setSelectedProject(null);
+                }}
+                className="text-gray-500 hover:text-gray-700"
+              >
+                Close
+              </button>
+            </div>
+            <div className="p-4">
+              <FileManager
+                setShowPDFManager={setShowPDFManager}
+                projectId={selectedProject._id}
+                mode="upload"
+              />
+            </div>
+          </div>
+        </div>
+      )}
 
-      <PhaseWarningModal
-        isOpen={showWarning}
-        onClose={() => setShowWarning(false)}
-        onConfirm={handleProceed}
-        phase={project?.currentPhase}
-      />
+      {/* PDF Viewer Modal */}
+      {showPDFViewer && selectedProject && (
+        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 z-50">
+          <div className="bg-white rounded-lg w-full max-w-4xl max-h-[90vh] overflow-y-auto">
+            <div className="p-4 border-b border-gray-200 flex justify-between items-center">
+              <h3 className="text-lg font-semibold">
+                View PDFs - {selectedProject.name}
+              </h3>
+              <button
+                onClick={() => {
+                  setShowPDFViewer(false);
+                  setSelectedProject(null);
+                }}
+                className="text-gray-500 hover:text-gray-700"
+              >
+                Close
+              </button>
+            </div>
+            <div className="p-4">
+              <FileManager projectId={selectedProject._id} mode="view" />
+            </div>
+          </div>
+        </div>
+      )}
 
-      <TeamManagementModal
-        isOpen={showTeamModal}
-        onClose={() => setShowTeamModal(false)}
-        project={project}
-        onSave={handleUpdateProject}
-      />
+      {/* Other existing modals */}
+      {showTeamModal && project && (
+        <TeamManagementModal
+          project={project}
+          onClose={() => {
+            setShowTeamModal(false);
+            setProject(null);
+          }}
+          onUpdate={fetchProjects}
+        />
+      )}
 
-      <ResourceManagementModal
-        isOpen={showResourceModal}
-        onClose={() => setShowResourceModal(false)}
-        project={project}
-        onSave={handleUpdateProject}
-      />
+      {showResourceModal && project && (
+        <ResourceManagementModal
+          project={project}
+          onClose={() => {
+            setShowResourceModal(false);
+            setProject(null);
+          }}
+          onUpdate={fetchProjects}
+        />
+      )}
+
+      {editMode && (
+        <ProjectForm
+          formData={formData}
+          setFormData={setFormData}
+          onSubmit={project ? handleUpdateProject : handleCreateProject}
+          onCancel={resetForm}
+          project={project}
+        />
+      )}
+
+      {showWarning && (
+        <PhaseWarningModal
+          onProceed={handleProceed}
+          onCancel={() => setShowWarning(false)}
+        />
+      )}
     </div>
   );
 };

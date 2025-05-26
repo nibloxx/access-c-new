@@ -9,7 +9,7 @@ import {
   ShieldCheck,
   Users,
   UsersIcon,
-  X,
+  X
 } from "lucide-react";
 import { useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
